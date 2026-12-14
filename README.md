@@ -1,6 +1,4 @@
-# Домашнее задание к занятию «Очереди RabbitMQ»
-
-### Выполнил: Фамилия Имя
+# Домашнее задание к занятию «Уязвимости и атаки на информационные системы»
 
 ### Инструкция по выполнению домашнего задания
 
@@ -17,260 +15,145 @@
 
 Желаем успехов в выполнении домашнего задания.
 
----
+------
 
-### Задание 1. Установка RabbitMQ
+### Задание 1
 
-Используя Vagrant или VirtualBox, создайте виртуальную машину и установите RabbitMQ.
-Добавьте management plug-in и зайдите в веб-интерфейс.
+Скачайте и установите виртуальную машину Metasploitable: https://sourceforge.net/projects/metasploitable/.
 
-*Итогом выполнения домашнего задания будет приложенный скриншот веб-интерфейса RabbitMQ.*
+Это типовая ОС для экспериментов в области информационной безопасности, с которой следует начать при анализе уязвимостей.
 
----
+Просканируйте эту виртуальную машину, используя **nmap**.
 
-### Задание 2. Отправка и получение сообщений
+Попробуйте найти уязвимости, которым подвержена эта виртуальная машина.
 
-Используя приложенные скрипты, проведите тестовую отправку и получение сообщения.
-Для отправки сообщений необходимо запустить скрипт producer.py.
+Сами уязвимости можно поискать на сайте https://www.exploit-db.com/.
 
-Для работы скриптов вам необходимо установить Python версии 3 и библиотеку Pika.
-Также в скриптах нужно указать IP-адрес машины, на которой запущен RabbitMQ, заменив localhost на нужный IP.
+Для этого нужно в поиске ввести название сетевой службы, обнаруженной на атакуемой машине, и выбрать подходящие по версии уязвимости.
 
-```shell script
-$ pip install pika
-```
+Ответьте на следующие вопросы:
 
-Зайдите в веб-интерфейс, найдите очередь под названием hello и сделайте скриншот.
-После чего запустите второй скрипт consumer.py и сделайте скриншот результата выполнения скрипта
+- Какие сетевые службы в ней разрешены?
+- Какие уязвимости были вами обнаружены? (список со ссылками: достаточно трёх уязвимостей)
+  
+*Приведите ответ в свободной форме.*  
 
-*В качестве решения домашнего задания приложите оба скриншота, сделанных на этапе выполнения.*
+### Ответ:
 
-Для закрепления материала можете попробовать модифицировать скрипты, чтобы поменять название очереди и отправляемое сообщение.
+#### Какие сетевые службы в ней разрешены?
 
----
+В результате сканирования виртуальной машины Metasploitable 2 с помощью Nmap я обнаружил 23 открытых TCP-порта из 1000 проверенных.
 
-### Задание 3. Подготовка HA кластера
+На виртуальной машине работают следующие сетевые службы.
 
-Используя Vagrant или VirtualBox, создайте вторую виртуальную машину и установите RabbitMQ.
-Добавьте в файл hosts название и IP-адрес каждой машины, чтобы машины могли видеть друг друга по имени.
+| Порт | Служба | Назначение |
+|---|---|---|
+| 21 | FTP | Передача файлов |
+| 22 | SSH | Удалённое управление |
+| 23 | Telnet | Удалённое управление без шифрования |
+| 25 | SMTP | Отправка электронной почты |
+| 53 | DNS | Преобразование доменных имён в IP-адреса |
+| 80 | HTTP | Веб-сервер |
+| 111 | RPCbind | Регистрация сетевых RPC-служб |
+| 139 | NetBIOS | Сетевой доступ к ресурсам |
+| 445 | SMB | Общий доступ к файлам и папкам |
+| 512 | Rexec | Удалённое выполнение команд |
+| 513 | Rlogin (предположительно) | Удалённый вход в систему |
+| 514 | RSH | Удалённое управление |
+| 1099 | Java RMI | Удалённый вызов методов Java |
+| 1524 | Bindshell | Удалённая командная оболочка |
+| 2049 | NFS | Сетевая файловая система |
+| 2121 | FTP | Передача файлов |
+| 3306 | MySQL | База данных |
+| 5432 | PostgreSQL | База данных |
+| 5900 | VNC | Удалённый рабочий стол |
+| 6000 | X11 | Графическая подсистема |
+| 6667 | IRC | Обмен сообщениями |
+| 8009 | AJP | Взаимодействие серверов |
+| 8180 | HTTP (Tomcat) | Сервер веб-приложений |
 
-Пример содержимого hosts файла:
-```shell script
-$ cat /etc/hosts
-192.168.0.10 rmq01
-192.168.0.11 rmq02
-```
-После этого ваши машины могут пинговаться по имени.
+#### Какие уязвимости были вами обнаружены?
 
-Затем объедините две машины в кластер и создайте политику ha-all на все очереди.
+После сканирования я посмотрел версии установленных сетевых служб и поискал информацию о них на сайте Exploit-DB. В результате нашёл три потенциальные уязвимости.
 
-*В качестве решения домашнего задания приложите скриншоты из веб-интерфейса с информацией о доступных нодах в кластере и включённой политикой.*
+**1. vsftpd 2.3.4 — Backdoor Command Execution**
 
-Также приложите вывод команды с двух нод:
+В одной из сборок FTP-сервера был обнаружен встроенный бэкдор, который позволял злоумышленнику удалённо выполнять команды на сервере.
 
-```shell script
-$ rabbitmqctl cluster_status
-```
+https://www.exploit-db.com/exploits/17491
 
-Для закрепления материала снова запустите скрипт producer.py и приложите скриншот выполнения команды на каждой из нод:
+**2. UnrealIRCd 3.2.8.1 — Backdoor Command Execution**
 
-```shell script
-$ rabbitmqadmin get queue='hello'
-```
+В одной из сборок IRC-сервера присутствовал вредоносный код, который позволял удалённо выполнять команды без прохождения авторизации.
 
-После чего попробуйте отключить одну из нод, желательно ту, к которой подключались из скрипта, затем поправьте параметры подключения в скрипте consumer.py на вторую ноду и запустите его.
+https://www.exploit-db.com/exploits/16922
 
-*Приложите скриншот результата работы второго скрипта.*
+**3. Apache Tomcat 5.5 — Cross-Site Scripting (XSS)**
 
----
-#### Ответ:
-1. Скриншот 1
+Для версии 5.5.15 обнаружена уязвимость, которая позволяет выполнить вредоносный скрипт в браузере пользователя из-за неправильной обработки вводимых данных.
 
-   ![Скриншот 1](img/1.png)
+https://www.exploit-db.com/exploits/30563
 
-2. Скриншот 2
 
-   ![Скриншот 2](img/2.png)
+### Задание 2
 
-   Скриншот 3
+Проведите сканирование Metasploitable в режимах SYN, FIN, Xmas, UDP.
 
-   ![Скриншот 3](img/3.png)
-   
-   Скриншот 4
+Запишите сеансы сканирования в Wireshark.
 
-   ![Скриншот 4](img/4.png)
+Ответьте на следующие вопросы:
 
-3. Скриншот 5
-   
-   ![Скриншот 5](img/5.png)
-   
-   Скриншот 6
-   
-   ![Скриншот 6](img/6.png)
-   
-   Вывод команд:
-```shell
-(.venv) root@srv-pterodactyl:/opt/rabbitmq-lab# docker exec rmq01 rabbitmqctl cl                                                                                                                                                             uster_status
-Cluster status of node rabbit@rmq01 ...
-Basics
+- Чем отличаются эти режимы сканирования с точки зрения сетевого трафика?
+- Как отвечает сервер?
 
-Cluster name: rabbit@rmq01
-Total CPU cores available cluster-wide: 12
+*Приведите ответ в свободной форме.*
 
-Disk Nodes
+### Ответ:
 
-rabbit@rmq01
-rabbit@rmq02
+#### Чем отличаются эти режимы сканирования с точки зрения сетевого трафика?
 
-Running Nodes
+- **SYN** — отправляются TCP-пакеты с флагом SYN, который используется для начала соединения. При этом соединение до конца не устанавливается.
+- **FIN** — отправляются TCP-пакеты с флагом FIN, который обычно используется для завершения соединения.
+- **Xmas** — отправляются TCP-пакеты сразу с тремя установленными флагами FIN, PSH и URG.
+- **UDP** — отправляются UDP-пакеты. В данном случае предварительное установление соединения не требуется, а TCP-флаги отсутствуют.
 
-rabbit@rmq01
-rabbit@rmq02
+#### Как отвечает сервер?
 
-Versions
+**SYN**
 
-rabbit@rmq01: RabbitMQ 3.13.7 on Erlang 26.2.5.16
-rabbit@rmq02: RabbitMQ 3.13.7 on Erlang 26.2.5.16
+Если порт открыт, сервер отправляет пакет с флагами SYN, ACK. После этого сканирующая машина отправляет RST, прерывая установление соединения. Если порт закрыт, сервер отвечает RST, ACK.
 
-CPU Cores
+В моём случае обнаружено 23 открытых и 977 закрытых порта.
 
-Node: rabbit@rmq01, available CPU cores: 6
-Node: rabbit@rmq02, available CPU cores: 6
+**FIN**
 
-Maintenance status
+На закрытые порты сервер ответил пакетами RST, ACK. На открытые порты ответа не поступило. По 23 портам пакеты были отправлены повторно.
 
-Node: rabbit@rmq01, status: not under maintenance
-Node: rabbit@rmq02, status: not under maintenance
+**Xmas**
 
-Alarms
+Сервер ответил аналогично FIN-сканированию. На закрытые порты поступили ответы RST, ACK, а на открытые порты сервер не ответил.
 
-(none)
+При этом отсутствие ответа при FIN и Xmas также может означать фильтрацию пакетов. В моём случае результаты совпали с SYN-сканированием.
 
-Network Partitions
+**UDP**
 
-(none)
+Если порт закрыт, сервер обычно отправляет сообщение ICMP Destination Unreachable (Port Unreachable), которое сообщает о недоступности порта. Если порт открыт, сервер может отправить UDP-ответ или вообще не ответить.
 
-Listeners
+В моём случае получены ответы от 4 UDP-портов, 993 порта оказались закрытыми, а по 3 портам ответ не поступил.
 
-Node: rabbit@rmq01, interface: [::], port: 15672, protocol: http, purpose: HTTP                                                                                                                                                              API
-Node: rabbit@rmq01, interface: [::], port: 15692, protocol: http/prometheus, pur                                                                                                                                                             pose: Prometheus exporter API over HTTP
-Node: rabbit@rmq01, interface: [::], port: 25672, protocol: clustering, purpose:                                                                                                                                                              inter-node and CLI tool communication
-Node: rabbit@rmq01, interface: [::], port: 5672, protocol: amqp, purpose: AMQP 0                                                                                                                                                             -9-1 and AMQP 1.0
-Node: rabbit@rmq02, interface: [::], port: 15672, protocol: http, purpose: HTTP                                                                                                                                                              API
-Node: rabbit@rmq02, interface: [::], port: 15692, protocol: http/prometheus, pur                                                                                                                                                             pose: Prometheus exporter API over HTTP
-Node: rabbit@rmq02, interface: [::], port: 25672, protocol: clustering, purpose:                                                                                                                                                              inter-node and CLI tool communication
-Node: rabbit@rmq02, interface: [::], port: 5672, protocol: amqp, purpose: AMQP 0                                                                                                                                                             -9-1 and AMQP 1.0
+### Сравнительная таблица результатов
 
-Feature flags
-
-Flag: classic_mirrored_queue_version, state: enabled
-Flag: classic_queue_type_delivery_support, state: enabled
-Flag: detailed_queues_endpoint, state: enabled
-Flag: direct_exchange_routing_v2, state: enabled
-Flag: drop_unroutable_metric, state: enabled
-Flag: empty_basic_get_metric, state: enabled
-Flag: feature_flags_v2, state: enabled
-Flag: implicit_default_bindings, state: enabled
-Flag: khepri_db, state: disabled
-Flag: listener_records_in_ets, state: enabled
-Flag: maintenance_mode_status, state: enabled
-Flag: message_containers, state: enabled
-Flag: message_containers_deaths_v2, state: enabled
-Flag: quorum_queue, state: enabled
-Flag: quorum_queue_non_voters, state: enabled
-Flag: restart_streams, state: enabled
-Flag: stream_filtering, state: enabled
-Flag: stream_queue, state: enabled
-Flag: stream_sac_coordinator_unblock_group, state: enabled
-Flag: stream_single_active_consumer, state: enabled
-Flag: stream_update_config_command, state: enabled
-Flag: tracking_records_in_ets, state: enabled
-Flag: user_limits, state: enabled
-Flag: virtual_host_metadata, state: enabled
-(.venv) root@srv-pterodactyl:/opt/rabbitmq-lab# docker exec rmq02 rabbitmqctl cl                                                                                                                                                             uster_status
-Cluster status of node rabbit@rmq02 ...
-Basics
-
-Cluster name: rabbit@rmq02
-Total CPU cores available cluster-wide: 12
-
-Disk Nodes
-
-rabbit@rmq01
-rabbit@rmq02
-
-Running Nodes
-
-rabbit@rmq01
-rabbit@rmq02
-
-Versions
-
-rabbit@rmq02: RabbitMQ 3.13.7 on Erlang 26.2.5.16
-rabbit@rmq01: RabbitMQ 3.13.7 on Erlang 26.2.5.16
-
-CPU Cores
-
-Node: rabbit@rmq02, available CPU cores: 6
-Node: rabbit@rmq01, available CPU cores: 6
-
-Maintenance status
-
-Node: rabbit@rmq02, status: not under maintenance
-Node: rabbit@rmq01, status: not under maintenance
-
-Alarms
-
-(none)
-
-Network Partitions
-
-(none)
-
-Listeners
-
-Node: rabbit@rmq02, interface: [::], port: 15672, protocol: http, purpose: HTTP                                                                                                                                                              API
-Node: rabbit@rmq02, interface: [::], port: 15692, protocol: http/prometheus, pur                                                                                                                                                             pose: Prometheus exporter API over HTTP
-Node: rabbit@rmq02, interface: [::], port: 25672, protocol: clustering, purpose:                                                                                                                                                              inter-node and CLI tool communication
-Node: rabbit@rmq02, interface: [::], port: 5672, protocol: amqp, purpose: AMQP 0                                                                                                                                                             -9-1 and AMQP 1.0
-Node: rabbit@rmq01, interface: [::], port: 15672, protocol: http, purpose: HTTP                                                                                                                                                              API
-Node: rabbit@rmq01, interface: [::], port: 15692, protocol: http/prometheus, pur                                                                                                                                                             pose: Prometheus exporter API over HTTP
-Node: rabbit@rmq01, interface: [::], port: 25672, protocol: clustering, purpose:                                                                                                                                                              inter-node and CLI tool communication
-Node: rabbit@rmq01, interface: [::], port: 5672, protocol: amqp, purpose: AMQP 0                                                                                                                                                             -9-1 and AMQP 1.0
-
-Feature flags
-
-Flag: classic_mirrored_queue_version, state: enabled
-Flag: classic_queue_type_delivery_support, state: enabled
-Flag: detailed_queues_endpoint, state: enabled
-Flag: direct_exchange_routing_v2, state: enabled
-Flag: drop_unroutable_metric, state: enabled
-Flag: empty_basic_get_metric, state: enabled
-Flag: feature_flags_v2, state: enabled
-Flag: implicit_default_bindings, state: enabled
-Flag: khepri_db, state: disabled
-Flag: listener_records_in_ets, state: enabled
-Flag: maintenance_mode_status, state: enabled
-Flag: message_containers, state: enabled
-Flag: message_containers_deaths_v2, state: enabled
-Flag: quorum_queue, state: enabled
-Flag: quorum_queue_non_voters, state: enabled
-Flag: restart_streams, state: enabled
-Flag: stream_filtering, state: enabled
-Flag: stream_queue, state: enabled
-Flag: stream_sac_coordinator_unblock_group, state: enabled
-Flag: stream_single_active_consumer, state: enabled
-Flag: stream_update_config_command, state: enabled
-Flag: tracking_records_in_ets, state: enabled
-Flag: user_limits, state: enabled
-Flag: virtual_host_metadata, state: enabled
-(.venv) root@srv-pterodactyl:/opt/rabbitmq-lab#
-```
-   
-   Скриншот 7
-
-   ![Cкриншот 7](https://github.com/wolverine2034/8-03-hw/blob/main/img/7.png?raw=true)
-
-   Скриншот 8
-   
-   ![Cкриншот 8](https://github.com/wolverine2034/8-03-hw/blob/main/img/8.png?raw=true)
+| Параметр | SYN | FIN | Xmas | UDP |
+|---|---|---|---|---|
+| Протокол | TCP | TCP | TCP | UDP |
+| Флаги | SYN | FIN | FIN, PSH, URG | Отсутствуют |
+| Ответ открытого порта | SYN, ACK | Нет ответа | Нет ответа | UDP или нет ответа |
+| Ответ закрытого порта | RST, ACK | RST, ACK | RST, ACK | ICMP |
+| Продолжительность записи | 11,26 с | 13,31 с | 14,34 с | 18 мин. 41 с |
+
+### Дампы WireShark
+
+[SYN.pcapng](https://github.com/wolverine2034/8-03-hw/blob/main/files/SYN.pcapng) /
+[FIN.pcapng](https://github.com/wolverine2034/8-03-hw/blob/main/files/FIN.pcapng) /
+[Xmas.pcapng](https://github.com/wolverine2034/8-03-hw/blob/main/files/Xmas.pcapng) /
+[UDP.pcapng](https://github.com/wolverine2034/8-03-hw/blob/main/files/UDP.pcapng) 
